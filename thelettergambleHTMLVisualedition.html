@@ -1,0 +1,256 @@
+<!--HTML Presents-->
+
+<!--The Letter Gamble (HTML-Visual Edition)-->
+<!--Video Digital Slot Machine-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Letter Gamble</title>
+  <style>
+    :root {
+      --bg: #acafff;
+      --panel: #8e93ea;
+      --accent: #1e409e;
+      --win: #ffff00;
+      --lose: #ff0000;
+      --text: #f3f5f8;
+      --muted: #02009f;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #4555ce, var(--bg));
+      color: var(--text);
+    }
+
+    .machine {
+      width: min(92vw, 420px);
+      background: var(--panel);
+      border: 3px solid var(--accent);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    .legend {
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px dashed #5a58ae;
+      border-bottom: 1px dashed #5a58ae;
+      padding: 8px 0;
+      margin-bottom: 16px;
+    }
+
+    .balance {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+
+    .reels {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+      padding: 14px;
+      background: #6260d3;
+      border: 2px solid #2e3548;
+      border-radius: 12px;
+    }
+
+    .reel {
+      height: 84px;
+      display: grid;
+      place-items: center;
+      font-size: 2.5rem;
+      font-weight: bold;
+      background: linear-gradient(180deg, #252525, #424242);
+      border: 2px solid #646464;
+      border-radius: 10px;
+      color: var(--text);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .reel.spinning {
+      animation: pulse 0.15s infinite alternate;
+      border-color: var(--accent);
+    }
+
+    @keyframes pulse {
+      from { transform: scale(0.95); }
+      to { transform: scale(1.04); }
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    input[type="text"] {
+      width: 140px;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 2px solid #3c455d;
+      background: #0d1017;
+      color: var(--text);
+      text-align: center;
+    }
+
+    button {
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #6fd942;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status {
+      min-height: 24px;
+      margin-top: 16px;
+      font-size: 0.95rem;
+      font-weight: bold;
+    }
+
+    .status.win { color: var(--win); }
+    .status.lose { color: var(--lose); }
+  </style>
+</head>
+<body>
+  <div class="machine">
+    <h1>-The Letter Gamble-</h1>
+    <div class="legend">Letters: A (3x) | B (4x) | C (5x) | D (10x) | E (20x)</div>
+    <div class="balance">Current Balance: $<span id="balance">100</span></div>
+
+    <div class="reels">
+      <div class="reel" id="r0">A</div>
+      <div class="reel" id="r1">B</div>
+      <div class="reel" id="r2">C</div>
+    </div>
+
+    <div class="controls">
+      <input type="text" id="betInput" placeholder="Place bet" />
+      <button id="spinBtn">Spin</button>
+    </div>
+
+    <div class="status" id="status">^ Place your bets here</div>
+  </div>
+
+  <script>
+    const LETTERS = ["A", "B", "C", "D", "E"];
+    let balance = 100;
+
+    const balanceEl = document.getElementById("balance");
+    const betInput = document.getElementById("betInput");
+    const spinBtn = document.getElementById("spinBtn");
+    const statusEl = document.getElementById("status");
+    const reelEls = [
+      document.getElementById("r0"),
+      document.getElementById("r1"),
+      document.getElementById("r2"),
+    ];
+
+    function spinRow() {
+      return [
+        LETTERS[Math.floor(Math.random() * LETTERS.length)],
+        LETTERS[Math.floor(Math.random() * LETTERS.length)],
+        LETTERS[Math.floor(Math.random() * LETTERS.length)],
+      ];
+    }
+
+    function getPayout(row, bet) {
+      if (row[0] === row[1] && row[1] === row[2]) {
+        if (row[0] === "A") return bet * 3;
+        if (row[0] === "B") return bet * 4;
+        if (row[0] === "C") return bet * 5;
+        if (row[0] === "D") return bet * 10;
+        if (row[0] === "E") return bet * 20;
+      }
+      return 0;
+    }
+
+    spinBtn.addEventListener("click", () => {
+      const raw = betInput.value.trim();
+      statusEl.className = "status";
+
+      if (!/^\d+$/.test(raw)) {
+        statusEl.textContent = "wrong bet dude, i said the VALID bet";
+        return;
+      }
+
+      const bet = Number(raw);
+      if (bet > balance) {
+        statusEl.textContent = "Insufficient Funds";
+        return;
+      }
+      if (bet <= 0) {
+        statusEl.textContent = "bet must be GREATER than 0";
+        return;
+      }
+
+      balance -= bet;
+      balanceEl.textContent = balance;
+      spinBtn.disabled = true;
+      statusEl.textContent = "Spinning...";
+      reelEls.forEach((el) => el.classList.add("spinning"));
+
+      setTimeout(() => {
+        const row = spinRow();
+        row.forEach((letter, i) => {
+          reelEls[i].textContent = letter;
+          reelEls[i].classList.remove("spinning");
+        });
+
+        const payout = getPayout(row, bet);
+        if (payout > 0) {
+          statusEl.textContent = `You won $${payout}, so GG moment`;
+          statusEl.classList.add("win");
+        } else {
+          statusEl.textContent = "Sorry, you've lost this round";
+          statusEl.classList.add("lose");
+        }
+
+        balance += payout;
+        balanceEl.textContent = balance;
+
+        if (balance <= 0) {
+          statusEl.textContent = `Game's over, Your final balance is $${balance} and try it again`;
+        } else {
+          spinBtn.disabled = false;
+        }
+      }, 450);
+    });
+  </script>
+</body>
+</html>
+
+  <!--NOTE - Please do not mess or clean this code up because if you do that, this will not work-->
